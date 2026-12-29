@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amrit Drinks — Order &amp; Delivery Manager</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --brand: #ea580c;
+      --brand-dark: #c2410c;
+      --brand-soft: #fff7ed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Print styling for Bill Invoice */
+    @media print {
+      body * { visibility: hidden !important; }
+      #billPrintArea, #billPrintArea * { visibility: visible !important; }
+      #billPrintArea {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: #ffffff !important;
+      }
+      .no-print { display: none !important; }
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    .tab-active {
+      background: #ea580c;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+    }
+    .tab-inactive {
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+    }
+    .tab-inactive:hover {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #c2410c;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-orange-100 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <!-- Top-Left Power Reset Button -->
+        <button id="btnPowerReset" type="button" class="w-9 h-9 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center shrink-0 transition" title="পুরো অ্যাপ রিফ্রেশ / রিসেট করুন" aria-label="Power Reset">
+          <i data-lucide="power" class="w-4 h-4"></i>
+        </button>
+        <!-- Inline SVG Brand Logo -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 flex items-center justify-center shadow-md shrink-0">
+          <svg viewBox="0 0 24 24" class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5C12 2.5 5.5 9.5 5.5 14a6.5 6.5 0 0 0 13 0C18.5 9.5 12 2.5 12 2.5Z" fill="rgba(255,255,255,0.22)"/>
+            <path d="M9.5 14.5a2.8 2.8 0 0 0 3 2.5" stroke-width="1.8"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerCompanyName" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 truncate leading-tight">Amrit Drinks</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">Order Received &amp; Delivery Manager • ₹96 / ডজন</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnDueKhata" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 active:scale-95 text-xs font-bold text-rose-700 transition" title="মোট বাকি টাকার হিসাব (Due Khata)">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i>
+          <span>বাকি খাতা</span>
+          <span id="headerDueBadge" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-none">₹0</span>
+        </button>
+        <button id="btnCompanySettings" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition" title="Company Details Edit">
+          <i data-lucide="settings" class="w-4 h-4 text-slate-500"></i>
+          <span class="hidden sm:inline">Company Info</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 6 Main Navigation Tabs -->
+    <nav class="max-w-5xl mx-auto px-3 sm:px-4 pb-3" aria-label="Main Tabs">
+      <div id="tabBar" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
+        <!-- Rendered by JS -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-5xl mx-auto px-4 pt-5">
+    <div id="viewContainer" class="animate-fade"></div>
+  </main>
+
+  <!-- Floating Total Collect Button (Bottom-Right) -->
+  <button
+    id="btnTotalCollect"
+    type="button"
+    class="fixed bottom-4 right-4 z-40 flex items-center gap-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white pl-3.5 pr-4 py-3 rounded-2xl shadow-xl shadow-slate-900/25 border border-slate-700 transition"
+    aria-label="Total Collect"
+  >
+    <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+      <i data-lucide="wallet" class="w-5 h-5"></i>
+    </span>
+    <span class="text-left leading-tight">
+      <span class="block text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Total Collect</span>
+      <span id="floatingCollectAmount" class="block text-sm sm:text-base font-extrabold text-emerald-400">₹0</span>
+    </span>
+  </button>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-2 sm:px-0"></div>
+
+  <!-- Modal Root -->
+  <div id="modalRoot" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div id="modalBackdrop" class="absolute inset-0"></div>
+    <div id="modalPanel" class="relative z-10 w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 animate-fade"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'amrit_drinks_app_state_v1';
+      const RATE_PER_DOZEN = 96;
+      const PCS_PER_DOZEN = 12;
+      function getNextMidnightMs(ts) {
+        const d = new Date(ts);
+        d.setHours(24, 0, 0, 0);
+        return d.getTime();
+      }
+
+      const PRODUCTS = [
+        {
+          id: 'mango',
+          name: 'Amrit Mango Juice',
+          bnName: 'আমরিত ম্যাঙ্গো জুস',
+          rate: RATE_PER_DOZEN,
+          badge: 'bg-amber-100 text-amber-800 border-amber-200',
+          iconBg: 'from-amber-400 to-orange-500',
+          accentText: 'text-amber-700',
+          tag: 'Mango'
+        },
+        {
+          id: 'orange',
+          name: 'Amrit Orange Juice',
+          bnName: 'আমরিত অরেঞ্জ জুস',
+          rate: RATE_PER_DOZEN,
+          badge: 'bg-orange-100 text-orange-800 border-orange-200',
+          iconBg: 'from-orange-400 to-red-500',
+          accentText: 'text-orange-700',
+          tag: 'Orange'
+        },
+        {
+          id: 'litchi_cap',
+          name: 'Amrit Litchi Juice (Cap)',
+          bnName: 'আমরিত লিচি জুস (ক্যাপ)',
+          rate: RATE_PER_DOZEN,
+          badge: 'bg-pink-100 text-pink-800 border-pink-200',
+          iconBg: 'from-pink-400 to-rose-500',
+          accentText: 'text-pink-700',
+          tag: 'Cap'
+        },
+        {
+          id: 'litchi_seal',
+          name: 'Amrit Litchi Juice (Seal)',
+          bnName: 'আমরিত লিচি জুস (সিল)',
+          rate: RATE_PER_DOZEN,
+          badge: 'bg-rose-100 text-rose-800 border-rose-200',
+          iconBg: 'from-rose-500 to-purple-600',
+          accentText: 'text-rose-700',
+          tag: 'Seal'
+        }
+      ];
+
+      const FAILED_REASONS = [
+        { id: 'close_shop', label: 'Close Shop (দোকান বন্ধ)', icon: 'store' },
+        { id: 'customer_refuse', label: 'Customer Refuse', icon: 'user-x' },
+        { id: 'next_day', label: 'Next Day Delivery', icon: 'calendar-clock' },
+        { id: 'cancel_rider', label: 'Cancel by Rider (Money Issue)', icon: 'banknote' }
+      ];
+
+      const TABS = [
+        { id: 'order', label: '1. Order', short: 'Order', icon: 'shopping-bag' },
+        { id: 'pending', label: '2. Pending', short: 'Pending', icon: 'clock' },
+        { id: 'ofd', label: '3. OFD', short: 'OFD', icon: 'truck' },
+        { id: 'delivery', label: '4. Delivery', short: 'Delivery', icon: 'check-circle-2' },
+        { id: 'failed', label: '5. Failed', short: 'Failed', icon: 'x-circle' },
+        { id: 'load', label: '6. Total Load', short: 'Load', icon: 'package' }
+      ];
+
+      function emptyProductMap() {
+        return { mango: 0, orange: 0, litchi_cap: 0, litchi_seal: 0 };
+      }
+
+      function defaultState() {
+        return {
+          activeTab: 'order',
+          company: {
+            name: 'Amrit Drinks',
+            tagline: 'Fresh Fruit Beverages • Wholesale Supply',
+            phone: '',
+            address: '',
+            gst: ''
+          },
+          orderDraft: emptyProductMap(),
+          pending: [],
+          ofd: [],
+          delivered: [],
+          failed: [],
+          load: {
+            opening: emptyProductMap(),
+            sold: emptyProductMap()
+          },
+          collect: {
+            cash: 0,
+            upi: 0,
+            due: 0,
+            history: []
+          },
+          dueLedger: [],
+          billCounter: 1001,
+          orderCounter: 101
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          return {
+            ...base,
+            ...parsed,
+            company: { ...base.company, ...(parsed.company || {}) },
+            orderDraft: { ...base.orderDraft, ...(parsed.orderDraft || {}) },
+            pending: Array.isArray(parsed.pending) ? parsed.pending : [],
+            ofd: Array.isArray(parsed.ofd) ? parsed.ofd : [],
+            delivered: Array.isArray(parsed.delivered) ? parsed.delivered : [],
+            failed: Array.isArray(parsed.failed) ? parsed.failed : [],
+            load: {
+              opening: { ...emptyProductMap(), ...(parsed.load && parsed.load.opening ? parsed.load.opening : {}) },
+              sold: { ...emptyProductMap(), ...(parsed.load && parsed.load.sold ? parsed.load.sold : {}) }
+            },
+            collect: {
+              cash: Number(parsed.collect && parsed.collect.cash) || 0,
+              upi: Number(parsed.collect && parsed.collect.upi) || 0,
+              due: Number(parsed.collect && parsed.collect.due) || 0,
+              history: Array.isArray(parsed.collect && parsed.collect.history) ? parsed.collect.history : []
+            },
+            dueLedger: Array.isArray(parsed.dueLedger) ? parsed.dueLedger : []
+          };
+        } catch (err) {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let expandedIds = { pending: null, ofd: null, failed: null };
+      let loadDraft = emptyProductMap();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota / privacy errors in restricted previews
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeInt(val) {
+        const n = parseInt(val, 10);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      }
+
+      function safeMoney(val) {
+        const n = Number(val);
+        return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
+      }
+
+      function formatINR(num) {
+        const n = Number(num) || 0;
+        return '₹' + n.toLocaleString('en-IN');
+      }
+
+      function calcItemsSummary(items) {
+        let totalDozen = 0;
+        let totalAmount = 0;
+        for (const p of PRODUCTS) {
+          const dz = safeInt(items[p.id]);
+          totalDozen += dz;
+          totalAmount += dz * p.rate;
+        }
+        return {
+          totalDozen,
+          totalPcs: totalDozen * PCS_PER_DOZEN,
+          totalAmount
+        };
+      }
+
+      function formatDateTime(ts) {
+        try {
+          return new Date(ts).toLocaleString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+          });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function formatFullDayDateTime(ts) {
+        try {
+          return new Date(ts).toLocaleString('en-IN', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+          });
+        } catch (e) {
+          return formatDateTime(ts);
+        }
+      }
+
+      function getTotalLedgerDue() {
+        return state.dueLedger.reduce((sum, item) => sum + safeMoney(item.dueAmount), 0);
+      }
+
+      function formatCountdown(expiresAt) {
+        const diff = expiresAt - Date.now();
+        if (diff <= 0) return 'Expired';
+        const totalSec = Math.floor(diff / 1000);
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        if (hrs > 0) return `${hrs}h ${mins}m বাকি`;
+        if (mins > 0) return `${mins}m ${secs}s বাকি`;
+        return `${secs}s বাকি`;
+      }
+
+      function pruneExpiredDeliveries(silent) {
+        const now = Date.now();
+        const before = state.delivered.length;
+        state.delivered = state.delivered.filter(item => (item.expiresAt || 0) > now);
+        if (state.delivered.length !== before) {
+          saveState();
+          if (!silent && state.activeTab === 'delivery') {
+            render();
+          } else {
+            renderTabs();
+          }
+          showToast('রাত ১২টা হওয়ায় আগের দিনের ডেলিভারি লিস্ট অটো-ডিলিট হয়েছে।', 'info');
+        }
+      }
+
+      function refreshIcons() {
+        try {
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+        } catch (e) {
+          // Ignore icon error
+        }
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const colors = {
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-500',
+          warning: 'bg-amber-500 text-white border-amber-400',
+          info: 'bg-slate-800 text-white border-slate-700'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium shadow-lg animate-fade ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2800);
+      }
+
+      function openModal(html) {
+        const root = document.getElementById('modalRoot');
+        const panel = document.getElementById('modalPanel');
+        if (!root || !panel) return;
+        panel.innerHTML = html;
+        root.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        refreshIcons();
+      }
+
+      function closeModal() {
+        const root = document.getElementById('modalRoot');
+        const panel = document.getElementById('modalPanel');
+        if (!root || !panel) return;
+        root.classList.add('hidden');
+        panel.innerHTML = '';
+        document.body.style.overflow = '';
+      }
+
+      document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+
+      function getTabCount(tabId) {
+        if (tabId === 'pending') return state.pending.length;
+        if (tabId === 'ofd') return state.ofd.length;
+        if (tabId === 'delivery') return state.delivered.length;
+        if (tabId === 'failed') return state.failed.length;
+        return 0;
+      }
+
+      function renderTabs() {
+        const tabBar = document.getElementById('tabBar');
+        if (!tabBar) return;
+        tabBar.innerHTML = TABS.map(t => {
+          const active = state.activeTab === t.id;
+          const count = getTabCount(t.id);
+          const badgeClass = active
+            ? 'bg-white/25 text-white'
+            : (t.id === 'ofd' ? 'bg-sky-100 text-sky-700' :
+               t.id === 'pending' ? 'bg-amber-100 text-amber-800' :
+               t.id === 'delivery' ? 'bg-emerald-100 text-emerald-700' :
+               t.id === 'failed' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700');
+          return `
+            <button
+              type="button"
+              data-tab="${t.id}"
+              class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-xs font-semibold transition ${active ? 'tab-active' : 'tab-inactive'}"
+            >
+              <i data-lucide="${t.icon}" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="truncate hidden sm:inline">${t.label}</span>
+              <span class="truncate sm:hidden">${t.short}</span>
+              ${count > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${badgeClass}">${count}</span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        tabBar.querySelectorAll('button[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.tab;
+            saveState();
+            render();
+          });
+        });
+
+        const totalCollected = state.collect.cash + state.collect.upi;
+        const floatEl = document.getElementById('floatingCollectAmount');
+        if (floatEl) floatEl.textContent = formatINR(totalCollected);
+
+        const headerName = document.getElementById('headerCompanyName');
+        if (headerName) headerName.textContent = state.company.name || 'Amrit Drinks';
+
+        const dueBadge = document.getElementById('headerDueBadge');
+        if (dueBadge) {
+          const totalDue = getTotalLedgerDue();
+          dueBadge.textContent = formatINR(totalDue);
+        }
+      }
+
+      // Render 1: Order Tab
+      function renderOrderTab() {
+        const summary = calcItemsSummary(state.orderDraft);
+        return `
+          <section class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">নতুন অর্ডার নিন (Create Order)</h2>
+                <p class="text-xs text-slate-500">দোকানে কোন প্রোডাক্ট কত ডজন লাগবে দিন, তারপর নিচে <strong>Create</strong> চাপুন। (১ ডজন = ১২ পিস)</p>
+              </div>
+              ${summary.totalDozen > 0 ? `
+                <button type="button" id="btnClearDraft" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition">
+                  Clear All
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              ${PRODUCTS.map(p => {
+                const qty = safeInt(state.orderDraft[p.id]);
+                const pcs = qty * PCS_PER_DOZEN;
+                const amt = qty * p.rate;
+                return `
+                  <div class="bg-white rounded-2xl border ${qty > 0 ? 'border-orange-300 ring-2 ring-orange-100' : 'border-slate-200'} p-4 shadow-sm transition">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${p.iconBg} text-white flex items-center justify-center shrink-0 shadow-sm">
+                          <i data-lucide="cup-soda" class="w-6 h-6"></i>
+                        </div>
+                        <div class="min-w-0">
+                          <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(p.name)}</h3>
+                          <p class="text-xs text-slate-500">${escapeHtml(p.bnName)}</p>
+                          <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${p.badge}">₹${p.rate} / ডজন</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="mt-4 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-2">
+                        <button type="button" data-dec="${p.id}" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-lg flex items-center justify-center transition">−</button>
+                        <div class="w-20">
+                          <input
+                            type="number"
+                            min="0"
+                            inputmode="numeric"
+                            data-qty="${p.id}"
+                            value="${qty}"
+                            class="w-full h-10 text-center rounded-xl border border-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none font-bold text-base text-slate-900"
+                            aria-label="${escapeHtml(p.name)} dozen quantity"
+                          />
+                          <span class="block text-center text-[10px] text-slate-400 font-medium mt-0.5">ডজন</span>
+                        </div>
+                        <button type="button" data-inc="${p.id}" class="w-10 h-10 rounded-xl bg-orange-100 hover:bg-orange-200 active:scale-95 text-orange-700 font-bold text-lg flex items-center justify-center transition">+</button>
+                      </div>
+
+                      <div class="text-right">
+                        <div class="text-sm font-extrabold text-slate-900">${formatINR(amt)}</div>
+                        <div class="text-[11px] text-slate-500 font-medium">${pcs} পিস</div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Order Summary & Create Button -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <div>
+                  <span class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">মোট ডজন</span>
+                  <span class="text-lg font-extrabold text-slate-900">${summary.totalDozen} ডজন</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">মোট পিস</span>
+                  <span class="text-lg font-extrabold text-slate-700">${summary.totalPcs} pcs</span>
+                </div>
+                <div>
+                  <span class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">মোট টাকা</span>
+                  <span class="text-xl font-extrabold text-orange-600">${formatINR(summary.totalAmount)}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                id="btnCreateOrder"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white font-bold text-sm shadow-lg shadow-orange-600/20 transition"
+              >
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                Create Order
+              </button>
+            </div>
+          </section>
+        `;
+      }
+
+      // Helper for product rows inside cards
+      function renderItemsList(items) {
+        return `
+          <div class="rounded-xl bg-slate-50 border border-slate-200 divide-y divide-slate-200 overflow-hidden">
+            ${PRODUCTS.filter(p => safeInt(items[p.id]) > 0).map(p => {
+              const dz = safeInt(items[p.id]);
+              return `
+                <div class="flex items-center justify-between px-3 py-2 text-xs sm:text-sm">
+                  <div class="min-w-0">
+                    <span class="font-semibold text-slate-800">${escapeHtml(p.name)}</span>
+                    <span class="block text-[11px] text-slate-500">₹${p.rate}/ডজন • ${dz * PCS_PER_DOZEN} pcs</span>
+                  </div>
+                  <div class="text-right shrink-0 ml-3">
+                    <span class="font-bold text-slate-900">${dz} ডজন</span>
+                    <span class="block text-xs font-semibold text-orange-600">${formatINR(dz * p.rate)}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // Render 2: Pending Tab
+      function renderPendingTab() {
+        return `
+          <section class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Pending Orders (${state.pending.length})</h2>
+                <p class="text-xs text-slate-500">দোকানের নামে ট্যাপ করে অর্ডার দেখুন এবং নিচে <strong>Ready</strong> চাপলে OFD-তে চলে যাবে।</p>
+              </div>
+            </div>
+
+            ${state.pending.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+                  <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-800">কোনো Pending অর্ডার নেই</p>
+                <p class="text-xs text-slate-500 mt-1">Order ট্যাব থেকে নতুন দোকানের অর্ডার তৈরি করুন।</p>
+                <button type="button" data-goto="order" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold hover:bg-orange-700 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i> নতুন অর্ডার নিন
+                </button>
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${state.pending.map(order => {
+                  const isOpen = expandedIds.pending === order.id;
+                  return `
+                    <div class="bg-white rounded-2xl border ${isOpen ? 'border-amber-400 shadow-md' : 'border-slate-200 shadow-sm'} overflow-hidden transition">
+                      <button type="button" data-toggle-pending="${order.id}" class="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-slate-900 text-sm sm:text-base truncate">${escapeHtml(order.shopName)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pending</span>
+                          </div>
+                          <p class="text-xs text-slate-500 mt-0.5 truncate">
+                            <i data-lucide="phone" class="w-3 h-3 inline -mt-0.5 mr-0.5"></i>${escapeHtml(order.phone)}
+                            • ${escapeHtml(order.address)}
+                          </p>
+                        </div>
+                        <div class="text-right shrink-0 flex items-center gap-2.5">
+                          <div>
+                            <div class="text-sm font-extrabold text-slate-900">${formatINR(order.totalAmount)}</div>
+                            <div class="text-[11px] text-slate-500">${order.totalDozen} ডজন (${order.totalPcs} pcs)</div>
+                          </div>
+                          <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                      </button>
+
+                      ${isOpen ? `
+                        <div class="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3 animate-fade">
+                          <div class="text-[11px] text-slate-500">Order #${escapeHtml(order.orderNo)} • ${formatDateTime(order.createdAt)}</div>
+                          ${renderItemsList(order.items)}
+                          <div class="flex items-center justify-between pt-1">
+                            <div class="text-sm font-bold text-slate-800">মোট: <span class="text-orange-600">${formatINR(order.totalAmount)}</span></div>
+                            <div class="flex items-center gap-2">
+                              <button type="button" data-delete-pending="${order.id}" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                                Delete
+                              </button>
+                              <button type="button" data-ready-order="${order.id}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition">
+                                <i data-lucide="truck" class="w-4 h-4"></i>
+                                Ready (→ OFD)
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+        `;
+      }
+
+      // Render 3: OFD Tab
+      function renderOfdTab() {
+        return `
+          <section class="space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Out For Delivery — OFD (${state.ofd.length})</h2>
+              <p class="text-xs text-slate-500">দোকানের নামে ট্যাপ করে নিচে <strong>Delivery</strong> অথবা <strong>Failed</strong> নির্বাচন করুন।</p>
+            </div>
+
+            ${state.ofd.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mb-3">
+                  <i data-lucide="truck" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-800">কোনো OFD অর্ডার নেই</p>
+                <p class="text-xs text-slate-500 mt-1">Pending ট্যাব থেকে অর্ডারে <strong>Ready</strong> চাপলে এখানে আসবে।</p>
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${state.ofd.map(order => {
+                  const isOpen = expandedIds.ofd === order.id;
+                  return `
+                    <div class="bg-white rounded-2xl border ${isOpen ? 'border-sky-400 shadow-md' : 'border-slate-200 shadow-sm'} overflow-hidden transition">
+                      <button type="button" data-toggle-ofd="${order.id}" class="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-slate-900 text-sm sm:text-base truncate">${escapeHtml(order.shopName)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">OFD</span>
+                          </div>
+                          <p class="text-xs text-slate-500 mt-0.5 truncate">
+                            <i data-lucide="phone" class="w-3 h-3 inline -mt-0.5 mr-0.5"></i>${escapeHtml(order.phone)}
+                            • ${escapeHtml(order.address)}
+                          </p>
+                        </div>
+                        <div class="text-right shrink-0 flex items-center gap-2.5">
+                          <div>
+                            <div class="text-sm font-extrabold text-slate-900">${formatINR(order.totalAmount)}</div>
+                            <div class="text-[11px] text-slate-500">${order.totalDozen} ডজন (${order.totalPcs} pcs)</div>
+                          </div>
+                          <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                      </button>
+
+                      ${isOpen ? `
+                        <div class="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3 animate-fade">
+                          <div class="text-[11px] text-slate-500">Order #${escapeHtml(order.orderNo)} • Ready: ${formatDateTime(order.readyAt || order.createdAt)}</div>
+                          ${renderItemsList(order.items)}
+                          <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <button type="button" data-failed-order="${order.id}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold transition">
+                              <i data-lucide="x-circle" class="w-4 h-4"></i>
+                              Failed
+                            </button>
+                            <button type="button" data-deliver-order="${order.id}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition">
+                              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                              Delivery
+                            </button>
+                          </div>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+        `;
+      }
+
+      // Render 4: Delivery Tab (12h auto-delete)
+      function renderDeliveryTab() {
+        return `
+          <section class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Delivered Orders (${state.delivered.length})</h2>
+                <p class="text-xs text-slate-500">ডেলিভারি হওয়া অর্ডার এখানে <strong>রাত ১২টা</strong> পর্যন্ত থাকবে, তারপর একা একা ডিলিট হয়ে যাবে। (বাকি টাকা ও Total Collect হিসাব সেভ থাকবে)</p>
+              </div>
+            </div>
+
+            ${state.delivered.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+                  <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-800">এখনো কোনো ডেলিভারি নেই</p>
+                <p class="text-xs text-slate-500 mt-1">OFD থেকে Delivery সম্পন্ন করলে বিল এখানে রাত ১২টা পর্যন্ত থাকবে।</p>
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${state.delivered.map(d => `
+                  <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(d.shopName)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${escapeHtml(d.paymentMode)}</span>
+                        ${d.dueAmount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Due ${formatINR(d.dueAmount)}</span>` : ''}
+                      </div>
+                      <p class="text-xs text-slate-500 mt-0.5">Bill #${escapeHtml(d.billNo)} • ${formatDateTime(d.deliveredAt)}</p>
+                      <div class="mt-1.5 flex items-center gap-3 text-xs flex-wrap">
+                        <span class="font-semibold text-slate-700">মোট: ${formatINR(d.totalAmount)}</span>
+                        <span class="font-semibold text-emerald-700">Paid: ${formatINR(d.paidAmount)}</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]" data-countdown-id="${d.id}">
+                          <i data-lucide="timer" class="w-3 h-3"></i>
+                          ${formatCountdown(d.expiresAt)}
+                        </span>
+                      </div>
+                    </div>
+                    <button type="button" data-view-bill="${d.id}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0">
+                      <i data-lucide="receipt" class="w-4 h-4"></i>
+                      View Bill
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </section>
+        `;
+      }
+
+      // Render 5: Failed Tab
+      function renderFailedTab() {
+        return `
+          <section class="space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Failed Orders (${state.failed.length})</h2>
+              <p class="text-xs text-slate-500">যেসব অর্ডার ডেলিভারি হয়নি, তার কারণসহ তালিকা। প্রয়োজনে আবার Pending-এ পাঠাতে পারবেন।</p>
+            </div>
+
+            ${state.failed.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mb-3">
+                  <i data-lucide="x-circle" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-800">কোনো Failed অর্ডার নেই</p>
+                <p class="text-xs text-slate-500 mt-1">OFD থেকে Failed করলে কারণসহ এখানে দেখাবে।</p>
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${state.failed.map(f => {
+                  const isOpen = expandedIds.failed === f.id;
+                  return `
+                    <div class="bg-white rounded-2xl border border-rose-200 shadow-sm overflow-hidden">
+                      <button type="button" data-toggle-failed="${f.id}" class="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-rose-50/40 transition">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(f.shopName)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">${escapeHtml(f.failedReason)}</span>
+                          </div>
+                          <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(f.phone)} • ${formatDateTime(f.failedAt)}</p>
+                        </div>
+                        <div class="text-right shrink-0 flex items-center gap-2">
+                          <div>
+                            <div class="text-sm font-extrabold text-slate-900">${formatINR(f.totalAmount)}</div>
+                            <div class="text-[11px] text-slate-500">${f.totalDozen} ডজন</div>
+                          </div>
+                          <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                      </button>
+
+                      ${isOpen ? `
+                        <div class="px-4 pb-4 space-y-3 border-t border-rose-100 pt-3 animate-fade">
+                          <div class="text-xs text-slate-600">ঠিকানা: ${escapeHtml(f.address)}</div>
+                          ${renderItemsList(f.items)}
+                          <div class="flex items-center justify-end gap-2 pt-1">
+                            <button type="button" data-delete-failed="${f.id}" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-bold transition">
+                              Delete
+                            </button>
+                            <button type="button" data-requeue-failed="${f.id}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
+                              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                              Move to Pending
+                            </button>
+                          </div>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+        `;
+      }
+
+      // Render 6: Total Load Tab
+      function renderLoadTab() {
+        let totalOpenDz = 0, totalSoldDz = 0;
+        const rows = PRODUCTS.map(p => {
+          const openDz = safeInt(state.load.opening[p.id]);
+          const soldDz = safeInt(state.load.sold[p.id]);
+          const remDz = openDz - soldDz;
+          totalOpenDz += openDz;
+          totalSoldDz += soldDz;
+          return { p, openDz, soldDz, remDz };
+        });
+        const totalRemDz = totalOpenDz - totalSoldDz;
+
+        return `
+          <section class="space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Total Load (সকালের মাল ও বাকি হিসাব)</h2>
+              <p class="text-xs text-slate-500">সকালে কত ডজন মাল গাড়িতে নিচ্ছেন Add করুন। ডেলিভারি মারলেই অটোমেটিক এখান থেকে বাদ হয়ে যাবে।</p>
+            </div>
+
+            <!-- Add Morning Load Form -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="package-plus" class="w-4 h-4 text-orange-600"></i>
+                Add Load (ডজন যোগ করুন)
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${PRODUCTS.map(p => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="min-w-0">
+                      <span class="block text-xs font-bold text-slate-800 truncate">${escapeHtml(p.name)}</span>
+                      <span class="block text-[11px] text-slate-500">${escapeHtml(p.tag)} • ১ ডজন = ১২ পিস</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <input
+                        type="number"
+                        min="0"
+                        inputmode="numeric"
+                        data-load-input="${p.id}"
+                        value="${safeInt(loadDraft[p.id]) || ''}"
+                        placeholder="0"
+                        class="w-16 h-9 text-center rounded-lg border border-slate-300 bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none font-bold text-sm"
+                      />
+                      <span class="text-[11px] text-slate-500 font-semibold">ডজন</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="flex justify-end">
+                <button type="button" id="btnAddLoad" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-md shadow-orange-600/20 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  Add to Total Load
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Stock Summary Cards -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <div class="bg-white rounded-2xl border border-slate-200 p-3.5 text-center shadow-sm">
+                <span class="block text-[10px] sm:text-xs font-semibold text-slate-500 uppercase">Opening Load</span>
+                <span class="block text-base sm:text-xl font-extrabold text-slate-900 mt-0.5">${totalOpenDz} ডজন</span>
+                <span class="block text-[11px] text-slate-500">${totalOpenDz * PCS_PER_DOZEN} pcs</span>
+              </div>
+              <div class="bg-white rounded-2xl border border-emerald-200 p-3.5 text-center shadow-sm">
+                <span class="block text-[10px] sm:text-xs font-semibold text-emerald-700 uppercase">Delivered</span>
+                <span class="block text-base sm:text-xl font-extrabold text-emerald-700 mt-0.5">${totalSoldDz} ডজন</span>
+                <span class="block text-[11px] text-emerald-600">${totalSoldDz * PCS_PER_DOZEN} pcs</span>
+              </div>
+              <div class="bg-white rounded-2xl border ${totalRemDz < 0 ? 'border-rose-300 bg-rose-50/40' : 'border-orange-200 bg-orange-50/40'} p-3.5 text-center shadow-sm">
+                <span class="block text-[10px] sm:text-xs font-semibold ${totalRemDz < 0 ? 'text-rose-700' : 'text-orange-700'} uppercase">Remaining</span>
+                <span class="block text-base sm:text-xl font-extrabold ${totalRemDz < 0 ? 'text-rose-700' : 'text-orange-700'} mt-0.5">${totalRemDz} ডজন</span>
+                <span class="block text-[11px] ${totalRemDz < 0 ? 'text-rose-600' : 'text-orange-600'}">${totalRemDz * PCS_PER_DOZEN} pcs</span>
+              </div>
+            </div>
+
+            <!-- Detailed Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm">
+                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                    <tr>
+                      <th class="px-4 py-3 font-bold">Product</th>
+                      <th class="px-3 py-3 font-bold text-center">Load</th>
+                      <th class="px-3 py-3 font-bold text-center">Sold</th>
+                      <th class="px-4 py-3 font-bold text-right">Remaining</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${rows.map(({ p, openDz, soldDz, remDz }) => `
+                      <tr>
+                        <td class="px-4 py-3">
+                          <span class="font-semibold text-slate-900 block">${escapeHtml(p.name)}</span>
+                        </td>
+                        <td class="px-3 py-3 text-center">
+                          <span class="font-bold text-slate-800">${openDz} ডজন</span>
+                          <span class="block text-[11px] text-slate-500">${openDz * PCS_PER_DOZEN} pcs</span>
+                        </td>
+                        <td class="px-3 py-3 text-center">
+                          <span class="font-bold text-emerald-700">${soldDz} ডজন</span>
+                          <span class="block text-[11px] text-emerald-600">${soldDz * PCS_PER_DOZEN} pcs</span>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                          <span class="font-extrabold ${remDz < 0 ? 'text-rose-600' : 'text-orange-600'}">${remDz} ডজন</span>
+                          <span class="block text-[11px] ${remDz < 0 ? 'text-rose-500' : 'text-slate-500'}">${remDz * PCS_PER_DOZEN} pcs</span>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+              ${totalRemDz < 0 ? `
+                <div class="px-4 py-2 bg-rose-50 border-t border-rose-200 text-[11px] font-medium text-rose-700">
+                  সতর্কতা: সকালের লোডের তুলনায় ডেলিভারি বেশি হয়েছে। অনুগ্রহ করে সকালের Load আপডেট করুন।
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Trip End & Unload -->
+            <div class="pt-1 flex justify-end">
+              <button type="button" id="btnTripEnd" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-sm shadow-lg transition">
+                <i data-lucide="flag" class="w-4 h-4 text-orange-400"></i>
+                Trip End &amp; Unload
+              </button>
+            </div>
+          </section>
+        `;
+      }
+
+      // Modal 1: Create Order -> Shop Details
+      function openCreateOrderModal() {
+        const summary = calcItemsSummary(state.orderDraft);
+        if (summary.totalDozen <= 0) {
+          showToast('অন্তত একটি প্রোডাক্টের পরিমাণ (ডজন) দিন!', 'warning');
+          return;
+        }
+        openModal(`
+          <form id="shopDetailsForm" class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">দোকানের তথ্য দিন (Shop Details)</h3>
+                <p class="text-xs text-slate-500">মোট ${summary.totalDozen} ডজন (${summary.totalPcs} pcs) • ${formatINR(summary.totalAmount)}</p>
+              </div>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">দোকান এর নাম (Shop Name) *</label>
+                <input id="inpShopName" type="text" required placeholder="যেমন: মা তারা স্টোরস" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number *</label>
+                <input id="inpShopPhone" type="tel" required inputmode="tel" placeholder="যেমন: 98XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Address (ঠিকানা) *</label>
+                <textarea id="inpShopAddress" rows="2" required placeholder="দোকানের ঠিকানা লিখুন..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none text-sm"></textarea>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="button" id="btnCancelModal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancel</button>
+              <button type="submit" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold shadow-md shadow-orange-600/20">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                Done
+              </button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+        document.getElementById('shopDetailsForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const shopName = document.getElementById('inpShopName').value.trim();
+          const phone = document.getElementById('inpShopPhone').value.trim();
+          const address = document.getElementById('inpShopAddress').value.trim();
+          if (!shopName || !phone || !address) {
+            showToast('দোকানের নাম, ফোন নম্বর ও ঠিকানা পূরণ করুন।', 'warning');
+            return;
+          }
+          const newOrder = {
+            id: 'ord_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+            orderNo: 'AD-' + state.orderCounter++,
+            shopName,
+            phone,
+            address,
+            items: { ...state.orderDraft },
+            totalDozen: summary.totalDozen,
+            totalPcs: summary.totalPcs,
+            totalAmount: summary.totalAmount,
+            createdAt: Date.now()
+          };
+          state.pending.unshift(newOrder);
+          state.orderDraft = emptyProductMap();
+          state.activeTab = 'pending';
+          expandedIds.pending = newOrder.id;
+          saveState();
+          closeModal();
+          render();
+          showToast(`${shopName}-এর অর্ডার Pending-এ জমা হয়েছে!`, 'success');
+        });
+      }
+
+      // Modal 2: Delivery Payment Modal -> Bill Preview
+      function openDeliveryPaymentModal(orderId) {
+        const order = state.ofd.find(o => o.id === orderId);
+        if (!order) return;
+
+        openModal(`
+          <form id="deliveryPayForm" class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Delivery Payment</h3>
+                <p class="text-xs text-slate-500">${escapeHtml(order.shopName)} • ${order.totalDozen} ডজন (${order.totalPcs} pcs)</p>
+              </div>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-700">মোট বিল (Total Amount)</span>
+              <span class="text-xl font-extrabold text-orange-600">${formatINR(order.totalAmount)}</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">পেমেন্ট মাধ্যম (Payment Mode)</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="payMode" value="Cash" checked class="peer sr-only" />
+                    <div class="peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 border border-slate-300 rounded-xl py-2.5 text-center text-sm font-bold text-slate-700 transition">
+                      💵 Cash
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="payMode" value="UPI" class="peer sr-only" />
+                    <div class="peer-checked:bg-sky-600 peer-checked:text-white peer-checked:border-sky-600 border border-slate-300 rounded-xl py-2.5 text-center text-sm font-bold text-slate-700 transition">
+                      📱 UPI
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-bold text-slate-700">কত টাকা দিচ্ছে (Paid Amount)</label>
+                  <div class="flex gap-1.5">
+                    <button type="button" id="btnFullPay" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">Full</button>
+                    <button type="button" id="btnZeroPay" class="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">₹0 (Due)</button>
+                  </div>
+                </div>
+                <input
+                  id="inpPaidAmount"
+                  type="number"
+                  min="0"
+                  max="${order.totalAmount}"
+                  inputmode="numeric"
+                  value="${order.totalAmount}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-base font-extrabold text-slate-900"
+                />
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <span class="text-xs sm:text-sm font-bold text-slate-700">বাকি টাকা (Due Amount)</span>
+                <span id="txtDueAmount" class="text-lg font-extrabold text-emerald-600">₹0</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="button" id="btnCancelModal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancel</button>
+              <button type="submit" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+                Done (View Bill)
+              </button>
+            </div>
+          </form>
+        `);
+
+        const paidInput = document.getElementById('inpPaidAmount');
+        const dueEl = document.getElementById('txtDueAmount');
+
+        function updateDue() {
+          let paid = safeMoney(paidInput.value);
+          if (paid > order.totalAmount) paid = order.totalAmount;
+          const due = Math.max(0, order.totalAmount - paid);
+          dueEl.textContent = formatINR(due);
+          dueEl.className = due > 0 ? 'text-lg font-extrabold text-rose-600' : 'text-lg font-extrabold text-emerald-600';
+        }
+
+        paidInput.addEventListener('input', updateDue);
+        document.getElementById('btnFullPay').addEventListener('click', () => {
+          paidInput.value = order.totalAmount;
+          updateDue();
+        });
+        document.getElementById('btnZeroPay').addEventListener('click', () => {
+          paidInput.value = 0;
+          updateDue();
+        });
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+
+        document.getElementById('deliveryPayForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const paidRaw = Number(paidInput.value);
+          if (!Number.isFinite(paidRaw) || paidRaw < 0 || paidRaw > order.totalAmount) {
+            showToast(`Paid amount 0 থেকে ${order.totalAmount}-এর মধ্যে হতে হবে।`, 'warning');
+            return;
+          }
+          const paidAmount = Math.round(paidRaw);
+          const dueAmount = Math.max(0, order.totalAmount - paidAmount);
+          const modeEl = document.querySelector('input[name="payMode"]:checked');
+          const paymentMode = modeEl ? modeEl.value : 'Cash';
+          const previewBill = {
+            ...order,
+            billNo: 'INV-' + state.billCounter,
+            deliveredAt: Date.now(),
+            paidAmount,
+            dueAmount,
+            paymentMode
+          };
+          openBillModal(previewBill, true);
+        });
+      }
+
+      // Modal 3: Bill Invoice Modal (isConfirm=true shows Proceed to finalize delivery)
+      function openBillModal(bill, isConfirm) {
+        const company = state.company;
+        const itemRows = PRODUCTS.filter(p => safeInt(bill.items[p.id]) > 0).map(p => {
+          const dz = safeInt(bill.items[p.id]);
+          return `
+            <tr class="border-b border-slate-100">
+              <td class="py-2 pr-2 font-medium text-slate-800">${escapeHtml(p.name)}</td>
+              <td class="py-2 text-center">${dz} ডজন<br/><span class="text-[10px] text-slate-400">(${dz * PCS_PER_DOZEN} pcs)</span></td>
+              <td class="py-2 text-right">₹${p.rate}</td>
+              <td class="py-2 text-right font-bold text-slate-900">${formatINR(dz * p.rate)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        openModal(`
+          <div class="p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between no-print">
+              <h3 class="text-sm font-extrabold text-slate-900">${isConfirm ? 'ডেলিভারি বিল প্রিভিউ (Bill Preview)' : 'ডেলিভারি বিল (Invoice)'}</h3>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- Printable Invoice Card -->
+            <div id="billPrintArea" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="text-center border-b border-dashed border-slate-300 pb-3">
+                <h2 class="text-xl font-extrabold text-orange-600 tracking-tight">${escapeHtml(company.name || 'Amrit Drinks')}</h2>
+                ${company.tagline ? `<p class="text-[11px] text-slate-500 font-medium">${escapeHtml(company.tagline)}</p>` : ''}
+                ${company.address ? `<p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(company.address)}</p>` : ''}
+                <div class="text-[11px] text-slate-600 flex items-center justify-center gap-3 flex-wrap mt-0.5">
+                  ${company.phone ? `<span>Ph: ${escapeHtml(company.phone)}</span>` : ''}
+                  ${company.gst ? `<span>GST: ${escapeHtml(company.gst)}</span>` : ''}
+                </div>
+              </div>
+
+              <div class="flex justify-between gap-2 text-xs">
+                <div>
+                  <span class="text-slate-400 font-semibold block">Bill To:</span>
+                  <span class="font-bold text-slate-900 text-sm">${escapeHtml(bill.shopName)}</span>
+                  <span class="block text-slate-600">${escapeHtml(bill.phone)}</span>
+                  <span class="block text-slate-500">${escapeHtml(bill.address)}</span>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="font-bold text-slate-900 block">${escapeHtml(bill.billNo)}</span>
+                  <span class="text-[11px] text-slate-500 block">${formatDateTime(bill.deliveredAt)}</span>
+                  <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${bill.paymentMode === 'UPI' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(bill.paymentMode)}</span>
+                </div>
+              </div>
+
+              <table class="w-full text-xs border-t border-slate-200">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="py-2 text-left">Item</th>
+                    <th class="py-2 text-center">Qty</th>
+                    <th class="py-2 text-right">Rate</th>
+                    <th class="py-2 text-right">Amt</th>
+                  </tr>
+                </thead>
+                <tbody>${itemRows}</tbody>
+              </table>
+
+              <div class="border-t border-dashed border-slate-300 pt-2.5 space-y-1 text-xs sm:text-sm">
+                <div class="flex justify-between font-bold text-slate-900">
+                  <span>Total (${bill.totalDozen} ডজন / ${bill.totalPcs} pcs)</span>
+                  <span>${formatINR(bill.totalAmount)}</span>
+                </div>
+                <div class="flex justify-between text-emerald-700 font-semibold">
+                  <span>Paid (${escapeHtml(bill.paymentMode)})</span>
+                  <span>${formatINR(bill.paidAmount)}</span>
+                </div>
+                <div class="flex justify-between ${bill.dueAmount > 0 ? 'text-rose-600' : 'text-slate-600'} font-bold">
+                  <span>Due (বাকি)</span>
+                  <span>${formatINR(bill.dueAmount)}</span>
+                </div>
+              </div>
+
+              <p class="text-center text-[10px] text-slate-400 pt-2 border-t border-slate-100">
+                ধন্যবাদ! Thank you for ordering from ${escapeHtml(company.name || 'Amrit Drinks')}.
+              </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnPrintBill" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
+                  Print
+                </button>
+                <button type="button" id="btnCopyBill" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  Copy Bill
+                </button>
+              </div>
+
+              ${isConfirm ? `
+                <button type="button" id="btnProceedDelivery" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-bold shadow-md shadow-emerald-600/20">
+                  <i data-lucide="check-check" class="w-4 h-4"></i>
+                  Proceed
+                </button>
+              ` : `
+                <button type="button" id="btnDoneViewBill" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
+                  Close
+                </button>
+              `}
+            </div>
+          </div>
+        `);
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        const closeBtn = document.getElementById('btnDoneViewBill');
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+        document.getElementById('btnPrintBill').addEventListener('click', () => {
+          try { window.print(); } catch (e) { showToast('Print preview এই ব্রাউজারে সাপোর্ট করছে না।', 'warning'); }
+        });
+
+        document.getElementById('btnCopyBill').addEventListener('click', () => {
+          const lines = [
+            `*${company.name || 'Amrit Drinks'}*`,
+            company.address ? company.address : '',
+            company.phone ? `Ph: ${company.phone}` : '',
+            `Bill: ${bill.billNo} | ${formatDateTime(bill.deliveredAt)}`,
+            `Shop: ${bill.shopName} (${bill.phone})`,
+            `------------------`
+          ].filter(Boolean);
+          PRODUCTS.filter(p => safeInt(bill.items[p.id]) > 0).forEach(p => {
+            const dz = safeInt(bill.items[p.id]);
+            lines.push(`${p.name}: ${dz} dz (${dz * PCS_PER_DOZEN} pcs) = ₹${dz * p.rate}`);
+          });
+          lines.push(
+            `------------------`,
+            `Total: ₹${bill.totalAmount}`,
+            `Paid (${bill.paymentMode}): ₹${bill.paidAmount}`,
+            `Due: ₹${bill.dueAmount}`
+          );
+          const text = lines.join('\n');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text)
+              .then(() => showToast('বিল টেক্সট কপি হয়েছে!', 'success'))
+              .catch(() => fallbackCopy(text));
+          } else {
+            fallbackCopy(text);
+          }
+        });
+
+        if (isConfirm) {
+          document.getElementById('btnProceedDelivery').addEventListener('click', () => {
+            const idx = state.ofd.findIndex(o => o.id === bill.id);
+            if (idx === -1) {
+              closeModal();
+              return;
+            }
+            const nowTs = bill.deliveredAt || Date.now();
+            const finalized = {
+              ...bill,
+              deliveredAt: nowTs,
+              expiresAt: getNextMidnightMs(nowTs)
+            };
+            state.ofd.splice(idx, 1);
+            state.delivered.unshift(finalized);
+            state.billCounter += 1;
+
+            // Automatically deduct from Total Load (increase sold)
+            for (const p of PRODUCTS) {
+              state.load.sold[p.id] = safeInt(state.load.sold[p.id]) + safeInt(finalized.items[p.id]);
+            }
+
+            // Record collection so it persists even after 12h bill deletion
+            if (finalized.paymentMode === 'UPI') {
+              state.collect.upi += safeMoney(finalized.paidAmount);
+            } else {
+              state.collect.cash += safeMoney(finalized.paidAmount);
+            }
+            state.collect.due += safeMoney(finalized.dueAmount);
+            state.collect.history.unshift({
+              billNo: finalized.billNo,
+              shopName: finalized.shopName,
+              mode: finalized.paymentMode,
+              paid: finalized.paidAmount,
+              due: finalized.dueAmount,
+              total: finalized.totalAmount,
+              time: finalized.deliveredAt
+            });
+
+            // Persist unpaid due in Due Khata (survives midnight delivery clear)
+            if (safeMoney(finalized.dueAmount) > 0) {
+              state.dueLedger.unshift({
+                id: 'due_' + finalized.billNo + '_' + Date.now(),
+                billNo: finalized.billNo,
+                shopName: finalized.shopName,
+                phone: finalized.phone,
+                address: finalized.address,
+                items: { ...finalized.items },
+                totalDozen: finalized.totalDozen,
+                totalPcs: finalized.totalPcs,
+                totalAmount: finalized.totalAmount,
+                paidAmount: safeMoney(finalized.paidAmount),
+                dueAmount: safeMoney(finalized.dueAmount),
+                paymentMode: finalized.paymentMode,
+                deliveredAt: finalized.deliveredAt
+              });
+            }
+
+            expandedIds.ofd = null;
+            state.activeTab = 'delivery';
+            saveState();
+            closeModal();
+            render();
+            showToast(`Delivery সম্পন্ন! রাত ১২টা পর Delivery লিস্ট অটো-ডিলিট হবে।`, 'success');
+          });
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('বিল টেক্সট কপি হয়েছে!', 'success');
+        } catch (e) {
+          showToast('কপি করা যায়নি।', 'error');
+        }
+      }
+
+      // Modal 4: Failed Reason Modal (4 exact options)
+      function openFailedModal(orderId) {
+        const order = state.ofd.find(o => o.id === orderId);
+        if (!order) return;
+
+        openModal(`
+          <form id="failedReasonForm" class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Failed Reason নির্বাচন করুন</h3>
+                <p class="text-xs text-slate-500">${escapeHtml(order.shopName)} • ${formatINR(order.totalAmount)}</p>
+              </div>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="space-y-2.5">
+              ${FAILED_REASONS.map((r, i) => `
+                <label class="block cursor-pointer">
+                  <input type="radio" name="failReason" value="${escapeHtml(r.label)}" ${i === 0 ? 'checked' : ''} class="peer sr-only" />
+                  <div class="peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-800 border border-slate-200 rounded-xl p-3 flex items-center gap-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                    <span class="w-8 h-8 rounded-lg bg-slate-100 peer-checked:bg-rose-100 flex items-center justify-center shrink-0">
+                      <i data-lucide="${r.icon}" class="w-4 h-4"></i>
+                    </span>
+                    <span>${escapeHtml(r.label)}</span>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="button" id="btnCancelModal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancel</button>
+              <button type="submit" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-600/20">
+                Proceed
+              </button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+        document.getElementById('failedReasonForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const checked = document.querySelector('input[name="failReason"]:checked');
+          const reason = checked ? checked.value : FAILED_REASONS[0].label;
+          const idx = state.ofd.findIndex(o => o.id === orderId);
+          if (idx === -1) return;
+          const [ord] = state.ofd.splice(idx, 1);
+          state.failed.unshift({
+            ...ord,
+            failedReason: reason,
+            failedAt: Date.now()
+          });
+          expandedIds.ofd = null;
+          state.activeTab = 'failed';
+          saveState();
+          closeModal();
+          render();
+          showToast(`${ord.shopName} Failed-এ পাঠানো হয়েছে (${reason})।`, 'info');
+        });
+      }
+
+      // Modal 5: Total Collect Modal
+      function openTotalCollectModal() {
+        const cash = safeMoney(state.collect.cash);
+        const upi = safeMoney(state.collect.upi);
+        const due = safeMoney(state.collect.due);
+        const totalCollected = cash + upi;
+        const grandBilled = cash + upi + due;
+
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="wallet" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">Total Collect</h3>
+                  <p class="text-xs text-slate-500">আজকের Cash, UPI ও Due হিসাব</p>
+                </div>
+              </div>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-center">
+                <span class="block text-[11px] font-bold text-emerald-700">Cash</span>
+                <span class="block text-base sm:text-lg font-extrabold text-emerald-800 mt-0.5">${formatINR(cash)}</span>
+              </div>
+              <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3 text-center">
+                <span class="block text-[11px] font-bold text-sky-700">UPI</span>
+                <span class="block text-base sm:text-lg font-extrabold text-sky-800 mt-0.5">${formatINR(upi)}</span>
+              </div>
+              <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3 text-center">
+                <span class="block text-[11px] font-bold text-rose-700">Due (বাকি)</span>
+                <span class="block text-base sm:text-lg font-extrabold text-rose-800 mt-0.5">${formatINR(due)}</span>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-900 text-white p-3.5 flex items-center justify-between">
+              <div>
+                <span class="block text-[11px] text-slate-300 font-semibold">হাতে মোট কালেকশন (Cash + UPI)</span>
+                <span class="block text-xl font-extrabold text-emerald-400">${formatINR(totalCollected)}</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-[11px] text-slate-300">মোট বিল</span>
+                <span class="block text-sm font-bold text-white">${formatINR(grandBilled)}</span>
+              </div>
+            </div>
+
+            ${state.collect.history.length > 0 ? `
+              <div class="space-y-2">
+                <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wide">সাম্প্রতিক পেমেন্ট (${state.collect.history.length})</h4>
+                <div class="max-h-48 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50">
+                  ${state.collect.history.map(h => `
+                    <div class="px-3 py-2 flex items-center justify-between text-xs">
+                      <div class="min-w-0">
+                        <span class="font-bold text-slate-800 block truncate">${escapeHtml(h.shopName)}</span>
+                        <span class="text-[10px] text-slate-500">${escapeHtml(h.billNo)} • ${escapeHtml(h.mode)}</span>
+                      </div>
+                      <div class="text-right shrink-0 ml-2">
+                        <span class="font-bold text-emerald-700 block">Paid ${formatINR(h.paid)}</span>
+                        ${h.due > 0 ? `<span class="text-[10px] font-bold text-rose-600">Due ${formatINR(h.due)}</span>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : `
+              <p class="text-center text-xs text-slate-500 py-3">এখনো কোনো পেমেন্ট কালেকশন হয়নি।</p>
+            `}
+
+            <div class="flex justify-end">
+              <button type="button" id="btnOkCollect" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Close</button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnOkCollect').addEventListener('click', closeModal);
+      }
+
+      // Modal 6: Trip End & Unload Modal
+      function openTripEndModal() {
+        let totalSold = 0;
+        let totalRem = 0;
+        const rows = PRODUCTS.map(p => {
+          const openDz = safeInt(state.load.opening[p.id]);
+          const soldDz = safeInt(state.load.sold[p.id]);
+          const remDz = openDz - soldDz;
+          totalSold += soldDz;
+          totalRem += remDz;
+          return `
+            <div class="flex items-center justify-between py-1.5 text-xs border-b border-slate-100 last:border-0">
+              <span class="font-semibold text-slate-800">${escapeHtml(p.name)}</span>
+              <span class="font-bold ${remDz < 0 ? 'text-rose-600' : 'text-orange-600'}">${remDz} ডজন (${remDz * PCS_PER_DOZEN} pcs)</span>
+            </div>
+          `;
+        }).join('');
+
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Trip End &amp; Unload</h3>
+                <p class="text-xs text-slate-500">গাড়ি আনলোড করার আগে আজকের হিসাব দেখে নিন</p>
+              </div>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+              <p class="text-[11px] font-bold text-slate-500 uppercase mb-1">আনলোড করার বাকি মাল (Remaining Stock)</p>
+              ${rows}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2">
+                <span class="block text-emerald-700 font-semibold">Cash</span>
+                <span class="block font-extrabold text-emerald-800">${formatINR(state.collect.cash)}</span>
+              </div>
+              <div class="rounded-xl bg-sky-50 border border-sky-200 p-2">
+                <span class="block text-sky-700 font-semibold">UPI</span>
+                <span class="block font-extrabold text-sky-800">${formatINR(state.collect.upi)}</span>
+              </div>
+              <div class="rounded-xl bg-rose-50 border border-rose-200 p-2">
+                <span class="block text-rose-700 font-semibold">Due</span>
+                <span class="block font-extrabold text-rose-800">${formatINR(state.collect.due)}</span>
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-slate-700 bg-amber-50 border border-amber-200 p-3 rounded-xl cursor-pointer">
+              <input id="chkResetCollect" type="checkbox" checked class="w-4 h-4 accent-orange-600" />
+              <span>Total Collect হিসাবও ০ থেকে নতুন করে শুরু করুন</span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" id="btnCancelModal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancel</button>
+              <button type="button" id="btnConfirmTripEnd" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">
+                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+                Confirm Unload
+              </button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+        document.getElementById('btnConfirmTripEnd').addEventListener('click', () => {
+          const resetCollect = document.getElementById('chkResetCollect').checked;
+          state.load = { opening: emptyProductMap(), sold: emptyProductMap() };
+          loadDraft = emptyProductMap();
+          if (resetCollect) {
+            state.collect = { cash: 0, upi: 0, due: 0, history: [] };
+          }
+          saveState();
+          closeModal();
+          render();
+          showToast('Trip End ও Unload সম্পন্ন হয়েছে! Load রিসেট করা হয়েছে।', 'success');
+        });
+      }
+
+      // Modal 7: Company Details Settings
+      function openCompanyModal() {
+        const c = state.company;
+        openModal(`
+          <form id="companyForm" class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Company Details (বিল-এর জন্য)</h3>
+                <p class="text-xs text-slate-500">এখানে যা দেবেন, প্রতিটি ডেলিভারি বিলে সেটাই দেখাবে।</p>
+              </div>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Company Name</label>
+                <input id="cmpName" type="text" required value="${escapeHtml(c.name)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tagline</label>
+                <input id="cmpTag" type="text" value="${escapeHtml(c.tagline)}" placeholder="Fresh Fruit Beverages" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number</label>
+                <input id="cmpPhone" type="tel" value="${escapeHtml(c.phone)}" placeholder="কোম্পানির ফোন নম্বর" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Address</label>
+                <input id="cmpAddr" type="text" value="${escapeHtml(c.address)}" placeholder="কোম্পানির ঠিকানা" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">GST / Reg No. (Optional)</label>
+                <input id="cmpGst" type="text" value="${escapeHtml(c.gst)}" placeholder="Optional" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="btnCancelModal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancel</button>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold">Save Details</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+        document.getElementById('companyForm').addEventListener('submit', e => {
+          e.preventDefault();
+          state.company = {
+            name: document.getElementById('cmpName').value.trim() || 'Amrit Drinks',
+            tagline: document.getElementById('cmpTag').value.trim(),
+            phone: document.getElementById('cmpPhone').value.trim(),
+            address: document.getElementById('cmpAddr').value.trim(),
+            gst: document.getElementById('cmpGst').value.trim()
+          };
+          saveState();
+          closeModal();
+          renderTabs();
+          showToast('Company details সেভ হয়েছে!', 'success');
+        });
+      }
+
+      // Modal 8: Due Khata (All Unpaid Shop Bills)
+      let expandedDueId = null;
+
+      function openDueKhataModal() {
+        const totalDue = getTotalLedgerDue();
+        const itemsHtml = state.dueLedger.length === 0
+          ? `
+            <div class="rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/50 p-6 text-center">
+              <div class="w-11 h-11 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2">
+                <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-emerald-800">কোনো বাকি টাকা নেই!</p>
+              <p class="text-xs text-emerald-700/80 mt-0.5">সব দোকানের ফুল পেমেন্ট ক্লিয়ার হয়ে গেছে।</p>
+            </div>
+          `
+          : `
+            <div class="space-y-2.5 max-h-[56vh] overflow-y-auto pr-0.5">
+              ${state.dueLedger.map(d => {
+                const isOpen = expandedDueId === d.id;
+                const itemLines = PRODUCTS.filter(p => safeInt(d.items[p.id]) > 0).map(p => {
+                  const dz = safeInt(d.items[p.id]);
+                  return `
+                    <div class="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-0">
+                      <span class="text-slate-700 font-medium">${escapeHtml(p.name)} <span class="text-slate-400">(${dz} dz / ${dz * PCS_PER_DOZEN} pcs)</span></span>
+                      <span class="font-bold text-slate-900">${formatINR(dz * p.rate)}</span>
+                    </div>
+                  `;
+                }).join('');
+                return `
+                  <div class="rounded-2xl border ${isOpen ? 'border-rose-400 bg-white shadow-sm' : 'border-slate-200 bg-white'} overflow-hidden transition">
+                    <button type="button" data-toggle-due="${d.id}" class="w-full p-3.5 flex items-center justify-between gap-3 text-left hover:bg-rose-50/30 transition">
+                      <div class="min-w-0">
+                        <div class="font-bold text-slate-900 text-sm truncate">${escapeHtml(d.shopName)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(d.phone)} • Bill ${escapeHtml(d.billNo)}</div>
+                      </div>
+                      <div class="text-right shrink-0 flex items-center gap-2">
+                        <div>
+                          <div class="text-sm font-extrabold text-rose-600">বাকি ${formatINR(d.dueAmount)}</div>
+                          <div class="text-[10px] text-slate-400">মোট ${formatINR(d.totalAmount)}</div>
+                        </div>
+                        <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+                      </div>
+                    </button>
+
+                    ${isOpen ? `
+                      <div class="px-3.5 pb-3.5 pt-2 border-t border-rose-100 space-y-3 bg-rose-50/20 animate-fade">
+                        <div class="rounded-xl bg-white border border-slate-200 p-2.5 text-[11px] text-slate-600 space-y-1">
+                          <div class="flex items-center gap-1.5 font-bold text-slate-800">
+                            <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-orange-600"></i>
+                            <span>${formatFullDayDateTime(d.deliveredAt)}</span>
+                          </div>
+                          <div>ঠিকানা: ${escapeHtml(d.address)}</div>
+                        </div>
+
+                        <div class="rounded-xl bg-white border border-slate-200 p-2.5">
+                          <div class="text-[10px] font-bold text-slate-500 uppercase mb-1">Bill Items (${escapeHtml(d.billNo)})</div>
+                          ${itemLines}
+                          <div class="mt-2 pt-2 border-t border-dashed border-slate-200 space-y-0.5 text-xs">
+                            <div class="flex justify-between font-semibold text-slate-700"><span>মোট বিল</span><span>${formatINR(d.totalAmount)}</span></div>
+                            <div class="flex justify-between font-semibold text-emerald-700"><span>আগে জমা (Paid)</span><span>${formatINR(d.paidAmount)}</span></div>
+                            <div class="flex justify-between font-extrabold text-rose-600"><span>এখন বাকি (Due)</span><span>${formatINR(d.dueAmount)}</span></div>
+                          </div>
+                        </div>
+
+                        <form data-due-pay-form="${d.id}" class="rounded-xl bg-white border border-emerald-200 p-3 space-y-2.5">
+                          <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-slate-800">বাকি পেমেন্ট জমা নিন</label>
+                            <button type="button" data-due-full-btn="${d.id}" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">Full (${formatINR(d.dueAmount)})</button>
+                          </div>
+                          <div class="flex gap-2">
+                            <input
+                              type="number"
+                              min="1"
+                              max="${d.dueAmount}"
+                              inputmode="numeric"
+                              data-due-pay-input="${d.id}"
+                              value="${d.dueAmount}"
+                              class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm font-extrabold"
+                            />
+                            <select data-due-pay-mode="${d.id}" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 outline-none">
+                              <option value="Cash">Cash</option>
+                              <option value="UPI">UPI</option>
+                            </select>
+                          </div>
+                          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                            Receive Payment (জমা করুন)
+                          </button>
+                        </form>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="book-open" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">বাকি খাতা (Due Khata)</h3>
+                  <p class="text-xs text-slate-500">দোকানের নামে ট্যাপ করে বিল দেখুন; ফুল পেমেন্ট হলে অটো-ডিলিট হবে।</p>
+                </div>
+              </div>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 text-white p-4 flex items-center justify-between shadow-sm">
+              <div>
+                <span class="block text-[11px] uppercase tracking-wider text-rose-100 font-semibold">মোট বাকি টাকা (Total Due)</span>
+                <span class="block text-2xl font-extrabold mt-0.5">${formatINR(totalDue)}</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-xs font-bold text-rose-100">${state.dueLedger.length} টি বিল বাকি</span>
+              </div>
+            </div>
+
+            ${itemsHtml}
+
+            <div class="flex justify-end">
+              <button type="button" id="btnCloseDueKhata" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Close</button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCloseDueKhata').addEventListener('click', closeModal);
+
+        const panel = document.getElementById('modalPanel');
+        panel.querySelectorAll('[data-toggle-due]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.toggleDue;
+            expandedDueId = expandedDueId === id ? null : id;
+            openDueKhataModal();
+          });
+        });
+        panel.querySelectorAll('[data-due-full-btn]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.dueFullBtn;
+            const entry = state.dueLedger.find(x => x.id === id);
+            const inp = panel.querySelector(`[data-due-pay-input="${id}"]`);
+            if (entry && inp) inp.value = entry.dueAmount;
+          });
+        });
+        panel.querySelectorAll('[data-due-pay-form]').forEach(form => {
+          form.addEventListener('submit', e => {
+            e.preventDefault();
+            const id = form.dataset.duePayForm;
+            const idx = state.dueLedger.findIndex(x => x.id === id);
+            if (idx === -1) return;
+            const entry = state.dueLedger[idx];
+            const inp = form.querySelector(`[data-due-pay-input="${id}"]`);
+            const modeSel = form.querySelector(`[data-due-pay-mode="${id}"]`);
+            const amtRaw = Number(inp ? inp.value : 0);
+            if (!Number.isFinite(amtRaw) || amtRaw <= 0 || amtRaw > entry.dueAmount) {
+              showToast(`পেমেন্টের পরিমাণ 1 থেকে ${entry.dueAmount}-এর মধ্যে দিন।`, 'warning');
+              return;
+            }
+            const amt = Math.round(amtRaw);
+            const mode = modeSel ? modeSel.value : 'Cash';
+
+            entry.paidAmount = safeMoney(entry.paidAmount) + amt;
+            entry.dueAmount = Math.max(0, safeMoney(entry.dueAmount) - amt);
+
+            // Sync with Total Collect
+            if (mode === 'UPI') {
+              state.collect.upi += amt;
+            } else {
+              state.collect.cash += amt;
+            }
+            state.collect.due = Math.max(0, safeMoney(state.collect.due) - amt);
+            state.collect.history.unshift({
+              billNo: entry.billNo + ' (Due)',
+              shopName: entry.shopName,
+              mode,
+              paid: amt,
+              due: entry.dueAmount,
+              total: entry.totalAmount,
+              time: Date.now()
+            });
+
+            // Sync with Delivery tab if bill is still visible there today
+            const delivMatch = state.delivered.find(d => d.billNo === entry.billNo);
+            if (delivMatch) {
+              delivMatch.paidAmount = entry.paidAmount;
+              delivMatch.dueAmount = entry.dueAmount;
+            }
+
+            const clearedName = entry.shopName;
+            if (entry.dueAmount === 0) {
+              state.dueLedger.splice(idx, 1);
+              expandedDueId = null;
+              saveState();
+              renderTabs();
+              if (state.activeTab === 'delivery') render();
+              openDueKhataModal();
+              showToast(`${clearedName}-এর ফুল পেমেন্ট ক্লিয়ার! তালিকা থেকে অটো-ডিলিট হয়েছে।`, 'success');
+            } else {
+              saveState();
+              renderTabs();
+              if (state.activeTab === 'delivery') render();
+              openDueKhataModal();
+              showToast(`${clearedName} থেকে ${formatINR(amt)} (${mode}) জমা হয়েছে। বাকি ${formatINR(entry.dueAmount)}।`, 'success');
+            }
+          });
+        });
+      }
+
+      // Modal 9: Top-Left Power Reset Confirmation Modal
+      function openPowerResetModal() {
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="power" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">পুরো অ্যাপ রিফ্রেশ / রিসেট</h3>
+                  <p class="text-xs text-slate-500">সব কিছু একদম নতুন করে শুরু হবে</p>
+                </div>
+              </div>
+              <button type="button" id="btnCloseModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-800 space-y-1">
+              <p class="font-bold">এতে যা যা ক্লিয়ার হবে:</p>
+              <p>সব Order, Pending, OFD, Delivery, Failed, Total Load, Total Collect এবং বাকি খাতার হিসাব মুছে গিয়ে নতুন করে শুরু হবে।</p>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 p-3 rounded-xl cursor-pointer">
+              <input id="chkKeepCompany" type="checkbox" checked class="w-4 h-4 accent-orange-600" />
+              <span>Company Info (নাম, ফোন, ঠিকানা) সেভ রাখুন</span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" id="btnCancelModal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancel</button>
+              <button type="button" id="btnConfirmPowerReset" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-sm font-bold shadow-md shadow-rose-600/20">
+                <i data-lucide="power" class="w-4 h-4"></i>
+                Reset Everything
+              </button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+        document.getElementById('btnConfirmPowerReset').addEventListener('click', () => {
+          const keepCompany = document.getElementById('chkKeepCompany').checked;
+          const savedCompany = { ...state.company };
+          state = defaultState();
+          if (keepCompany) state.company = savedCompany;
+          expandedIds = { pending: null, ofd: null, failed: null };
+          expandedDueId = null;
+          loadDraft = emptyProductMap();
+          saveState();
+          closeModal();
+          render();
+          showToast('পুরো অ্যাপ রিফ্রেশ হয়ে নতুন করে শুরু হয়েছে!', 'success');
+        });
+      }
+
+      // Bind dynamic view listeners
+      function bindViewEvents() {
+        const container = document.getElementById('viewContainer');
+        if (!container) return;
+
+        // Shortcut navigation
+        container.querySelectorAll('[data-goto]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.goto;
+            saveState();
+            render();
+          });
+        });
+
+        // Order Tab events
+        container.querySelectorAll('[data-inc]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.inc;
+            state.orderDraft[id] = safeInt(state.orderDraft[id]) + 1;
+            saveState();
+            render();
+          });
+        });
+        container.querySelectorAll('[data-dec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.dec;
+            state.orderDraft[id] = Math.max(0, safeInt(state.orderDraft[id]) - 1);
+            saveState();
+            render();
+          });
+        });
+        container.querySelectorAll('[data-qty]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const id = inp.dataset.qty;
+            state.orderDraft[id] = safeInt(inp.value);
+            saveState();
+            render();
+          });
+        });
+        const btnClear = document.getElementById('btnClearDraft');
+        if (btnClear) {
+          btnClear.addEventListener('click', () => {
+            state.orderDraft = emptyProductMap();
+            saveState();
+            render();
+          });
+        }
+        const btnCreate = document.getElementById('btnCreateOrder');
+        if (btnCreate) {
+          btnCreate.addEventListener('click', openCreateOrderModal);
+        }
+
+        // Pending Tab events
+        container.querySelectorAll('[data-toggle-pending]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.togglePending;
+            expandedIds.pending = expandedIds.pending === id ? null : id;
+            render();
+          });
+        });
+        container.querySelectorAll('[data-ready-order]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.readyOrder;
+            const idx = state.pending.findIndex(o => o.id === id);
+            if (idx === -1) return;
+            const [ord] = state.pending.splice(idx, 1);
+            ord.readyAt = Date.now();
+            state.ofd.unshift(ord);
+            expandedIds.pending = null;
+            expandedIds.ofd = ord.id;
+            saveState();
+            render();
+            showToast(`${ord.shopName} OFD-তে পাঠানো হয়েছে!`, 'success');
+          });
+        });
+        container.querySelectorAll('[data-delete-pending]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.deletePending;
+            state.pending = state.pending.filter(o => o.id !== id);
+            expandedIds.pending = null;
+            saveState();
+            render();
+            showToast('Pending অর্ডার ডিলিট করা হয়েছে।', 'info');
+          });
+        });
+
+        // OFD Tab events
+        container.querySelectorAll('[data-toggle-ofd]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.toggleOfd;
+            expandedIds.ofd = expandedIds.ofd === id ? null : id;
+            render();
+          });
+        });
+        container.querySelectorAll('[data-deliver-order]').forEach(btn => {
+          btn.addEventListener('click', () => openDeliveryPaymentModal(btn.dataset.deliverOrder));
+        });
+        container.querySelectorAll('[data-failed-order]').forEach(btn => {
+          btn.addEventListener('click', () => openFailedModal(btn.dataset.failedOrder));
+        });
+
+        // Delivery Tab events
+        container.querySelectorAll('[data-view-bill]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const bill = state.delivered.find(d => d.id === btn.dataset.viewBill);
+            if (bill) openBillModal(bill, false);
+          });
+        });
+
+        // Failed Tab events
+        container.querySelectorAll('[data-toggle-failed]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.toggleFailed;
+            expandedIds.failed = expandedIds.failed === id ? null : id;
+            render();
+          });
+        });
+        container.querySelectorAll('[data-requeue-failed]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.requeueFailed;
+            const idx = state.failed.findIndex(f => f.id === id);
+            if (idx === -1) return;
+            const [item] = state.failed.splice(idx, 1);
+            delete item.failedReason;
+            delete item.failedAt;
+            state.pending.unshift(item);
+            expandedIds.failed = null;
+            saveState();
+            render();
+            showToast(`${item.shopName} আবার Pending-এ পাঠানো হয়েছে!`, 'success');
+          });
+        });
+        container.querySelectorAll('[data-delete-failed]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.deleteFailed;
+            state.failed = state.failed.filter(f => f.id !== id);
+            expandedIds.failed = null;
+            saveState();
+            render();
+            showToast('Failed অর্ডার ডিলিট করা হয়েছে।', 'info');
+          });
+        });
+
+        // Total Load Tab events
+        container.querySelectorAll('[data-load-input]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            loadDraft[inp.dataset.loadInput] = safeInt(inp.value);
+          });
+        });
+        const btnAddLoad = document.getElementById('btnAddLoad');
+        if (btnAddLoad) {
+          btnAddLoad.addEventListener('click', () => {
+            let added = 0;
+            for (const p of PRODUCTS) {
+              const qty = safeInt(loadDraft[p.id]);
+              if (qty > 0) {
+                state.load.opening[p.id] = safeInt(state.load.opening[p.id]) + qty;
+                added += qty;
+              }
+            }
+            if (added === 0) {
+              showToast('যোগ করার জন্য কমপক্ষে ১ ডজন লিখুন।', 'warning');
+              return;
+            }
+            loadDraft = emptyProductMap();
+            saveState();
+            render();
+            showToast(`${added} ডজন মাল Total Load-এ যোগ হয়েছে!`, 'success');
+          });
+        }
+        const btnTripEnd = document.getElementById('btnTripEnd');
+        if (btnTripEnd) {
+          btnTripEnd.addEventListener('click', openTripEndModal);
+        }
+      }
+
+      function render() {
+        renderTabs();
+        const view = document.getElementById('viewContainer');
+        if (!view) return;
+        switch (state.activeTab) {
+          case 'order': view.innerHTML = renderOrderTab(); break;
+          case 'pending': view.innerHTML = renderPendingTab(); break;
+          case 'ofd': view.innerHTML = renderOfdTab(); break;
+          case 'delivery': view.innerHTML = renderDeliveryTab(); break;
+          case 'failed': view.innerHTML = renderFailedTab(); break;
+          case 'load': view.innerHTML = renderLoadTab(); break;
+          default: view.innerHTML = renderOrderTab();
+        }
+        bindViewEvents();
+        refreshIcons();
+      }
+
+      // Global persistent buttons
+      document.getElementById('btnTotalCollect').addEventListener('click', openTotalCollectModal);
+      document.getElementById('btnCompanySettings').addEventListener('click', openCompanyModal);
+      document.getElementById('btnDueKhata').addEventListener('click', openDueKhataModal);
+      document.getElementById('btnPowerReset').addEventListener('click', openPowerResetModal);
+
+      // Auto-prune expired 12-hour deliveries & live countdown refresh
+      pruneExpiredDeliveries(true);
+      render();
+
+      if (window.__amritTimer) clearInterval(window.__amritTimer);
+      window.__amritTimer = setInterval(() => {
+        pruneExpiredDeliveries(false);
+        if (state.activeTab === 'delivery' && state.delivered.length > 0) {
+          document.querySelectorAll('[data-countdown-id]').forEach(el => {
+            const d = state.delivered.find(x => x.id === el.dataset.countdownId);
+            if (d) {
+              el.innerHTML = `<i data-lucide="timer" class="w-3 h-3"></i> ${formatCountdown(d.expiresAt)}`;
+            }
+          });
+          refreshIcons();
+        }
+      }, 15000);
+    })();
+  </script>
+</body>
+</html>
